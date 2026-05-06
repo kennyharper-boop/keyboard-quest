@@ -8,7 +8,7 @@
 <style>
 body{
     font-family: Arial, sans-serif;
-    background:#eef6ff;
+    background:linear-gradient(135deg,#eef6ff,#fff6d9);
     margin:0;
     padding:20px;
     display:flex;
@@ -17,7 +17,7 @@ body{
 
 .app{
     background:white;
-    max-width:900px;
+    max-width:950px;
     width:100%;
     padding:25px;
     border-radius:20px;
@@ -26,6 +26,13 @@ body{
 
 h1{
     text-align:center;
+    margin-top:0;
+}
+
+.subtitle{
+    text-align:center;
+    margin-bottom:20px;
+    font-size:1.1rem;
 }
 
 .controls{
@@ -97,10 +104,66 @@ textarea{
     font-weight:bold;
     margin-top:15px;
     min-height:30px;
+    font-size:1.1rem;
+}
+
+.badges{
+    margin-top:20px;
+    background:#f7fbff;
+    border-radius:15px;
+    padding:15px;
+    border:2px solid #d7ecff;
+}
+
+.badges h2{
+    text-align:center;
+    margin-top:0;
+}
+
+.badge-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+}
+
+.badge{
+    background:#eeeeee;
+    border-radius:14px;
+    padding:12px;
+    text-align:center;
+    opacity:.45;
+    border:2px solid #cccccc;
+}
+
+.badge.earned{
+    background:#fff2b8;
+    border-color:#f2b84b;
+    opacity:1;
+    font-weight:bold;
+}
+
+.badge span{
+    display:block;
+    font-size:2rem;
+}
+
+.final-card{
+    margin-top:20px;
+    display:none;
+    background:#eefbea;
+    border:2px solid #7cc576;
+    border-radius:15px;
+    padding:15px;
+    text-align:center;
+    font-weight:bold;
 }
 
 @media(max-width:700px){
     .stats{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .badge-grid{
         grid-template-columns:repeat(2,1fr);
     }
 }
@@ -112,6 +175,7 @@ textarea{
 <div class="app">
 
 <h1>⌨️ Keyboard Quest</h1>
+<div class="subtitle">Type carefully. Earn badges. Beat your best score!</div>
 
 <div class="controls">
 <input id="studentName" placeholder="Enter your name">
@@ -125,6 +189,7 @@ textarea{
 <input id="timer" type="number" value="60" min="30" step="30"> sec
 
 <button onclick="startGame()">Start</button>
+<button onclick="toggleSound()" id="soundButton">Sound: ON</button>
 </div>
 
 <div class="stats">
@@ -142,6 +207,34 @@ Click Start to Begin
 
 <div class="message" id="message"></div>
 
+<div class="badges">
+<h2>🏅 Badges</h2>
+
+<div class="badge-grid">
+<div class="badge" id="badgeFirst">
+<span>⭐</span>
+First Prompt
+</div>
+
+<div class="badge" id="badgeScore">
+<span>🔥</span>
+50 Points
+</div>
+
+<div class="badge" id="badgeAccuracy">
+<span>🎯</span>
+90% Accuracy
+</div>
+
+<div class="badge" id="badgeSpeed">
+<span>⚡</span>
+10 WPM
+</div>
+</div>
+</div>
+
+<div class="final-card" id="finalCard"></div>
+
 </div>
 
 <script>
@@ -156,7 +249,10 @@ easy:[
 "apple",
 "school",
 "green",
-"happy"
+"happy",
+"mouse",
+"desk",
+"chair"
 ],
 
 sentences:[
@@ -164,13 +260,17 @@ sentences:[
 "The dog runs fast.",
 "Typing is fun.",
 "The sun is bright.",
-"I can type carefully."
+"I can type carefully.",
+"My teacher is kind.",
+"We use both hands."
 ],
 
 challenge:[
 "Practice every day to get better at typing.",
 "Accuracy is more important than speed.",
-"Typing carefully helps me make fewer mistakes."
+"Typing carefully helps me make fewer mistakes.",
+"Good digital citizens are careful and kind.",
+"Strong typists use focus and patience."
 ]
 };
 
@@ -180,6 +280,58 @@ let startTime;
 let timerInterval;
 let totalTime;
 let totalCharacters = 0;
+let soundOn = true;
+let finalAccuracy = 100;
+
+function playSound(type){
+
+if(!soundOn) return;
+
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+const oscillator = audioContext.createOscillator();
+const gain = audioContext.createGain();
+
+oscillator.connect(gain);
+gain.connect(audioContext.destination);
+
+if(type === "success"){
+oscillator.frequency.value = 660;
+gain.gain.value = 0.08;
+oscillator.start();
+oscillator.stop(audioContext.currentTime + 0.12);
+}
+
+if(type === "error"){
+oscillator.frequency.value = 180;
+gain.gain.value = 0.06;
+oscillator.start();
+oscillator.stop(audioContext.currentTime + 0.12);
+}
+
+if(type === "badge"){
+oscillator.frequency.value = 880;
+gain.gain.value = 0.08;
+oscillator.start();
+oscillator.stop(audioContext.currentTime + 0.18);
+}
+
+if(type === "finish"){
+oscillator.frequency.value = 520;
+gain.gain.value = 0.08;
+oscillator.start();
+oscillator.stop(audioContext.currentTime + 0.3);
+}
+
+}
+
+function toggleSound(){
+
+soundOn = !soundOn;
+
+document.getElementById("soundButton").textContent =
+soundOn ? "Sound: ON" : "Sound: OFF";
+
+}
 
 function startGame(){
 
@@ -192,11 +344,15 @@ return;
 
 score = 0;
 totalCharacters = 0;
+finalAccuracy = 100;
 
 document.getElementById("score").textContent = 0;
 document.getElementById("accuracy").textContent = "100%";
 document.getElementById("wpm").textContent = 0;
 document.getElementById("message").textContent = "";
+document.getElementById("finalCard").style.display = "none";
+
+resetBadges();
 
 startTime = Date.now();
 
@@ -247,8 +403,19 @@ document.getElementById("input").disabled = true;
 
 document.getElementById("prompt").textContent = "Time's Up!";
 
+const name = document.getElementById("studentName").value.trim();
+const wpm = calculateWPM();
+
 document.getElementById("message").textContent =
-"Great work!";
+"Great work, " + name + "!";
+
+document.getElementById("finalCard").style.display = "block";
+document.getElementById("finalCard").innerHTML =
+"Final Score: " + score +
+" | Accuracy: " + finalAccuracy + "%" +
+" | WPM: " + wpm;
+
+playSound("finish");
 }
 
 function calculateAccuracy(typed,target){
@@ -277,6 +444,49 @@ if(minutes <= 0) return 0;
 return Math.round((totalCharacters/5)/minutes);
 }
 
+function earnBadge(id){
+
+const badge = document.getElementById(id);
+
+if(!badge.classList.contains("earned")){
+badge.classList.add("earned");
+playSound("badge");
+}
+
+}
+
+function resetBadges(){
+
+const badges = document.querySelectorAll(".badge");
+
+badges.forEach(badge => {
+badge.classList.remove("earned");
+});
+
+}
+
+function checkBadges(){
+
+const wpm = calculateWPM();
+
+if(score >= 10){
+earnBadge("badgeFirst");
+}
+
+if(score >= 50){
+earnBadge("badgeScore");
+}
+
+if(finalAccuracy >= 90 && score > 0){
+earnBadge("badgeAccuracy");
+}
+
+if(wpm >= 10){
+earnBadge("badgeSpeed");
+}
+
+}
+
 document.getElementById("input").addEventListener("input", () => {
 
 const typed =
@@ -284,6 +494,8 @@ document.getElementById("input").value;
 
 const accuracy =
 calculateAccuracy(typed,currentPrompt);
+
+finalAccuracy = accuracy;
 
 document.getElementById("accuracy").textContent =
 accuracy + "%";
@@ -305,6 +517,10 @@ document.getElementById("input").value = "";
 document.getElementById("message").textContent =
 "Nice job!";
 
+playSound("success");
+
+checkBadges();
+
 nextPrompt();
 
 }else if(!currentPrompt.startsWith(typed)){
@@ -312,12 +528,16 @@ nextPrompt();
 document.getElementById("message").textContent =
 "Check your typing carefully.";
 
+playSound("error");
+
 }else{
 
 document.getElementById("message").textContent =
 "";
 
 }
+
+checkBadges();
 
 });
 
