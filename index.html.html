@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keyboard Quest</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#eef6ff;
+    margin:0;
+    padding:20px;
+    display:flex;
+    justify-content:center;
+}
+
+.app{
+    background:white;
+    max-width:900px;
+    width:100%;
+    padding:25px;
+    border-radius:20px;
+    box-shadow:0 10px 25px rgba(0,0,0,.15);
+}
+
+h1{
+    text-align:center;
+}
+
+.controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+    margin-bottom:20px;
+}
+
+input, select, button{
+    padding:10px;
+    border-radius:10px;
+    border:2px solid #ccc;
+    font-size:1rem;
+}
+
+button{
+    background:#4ea8ff;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#2389da;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+    margin-bottom:20px;
+}
+
+.stat{
+    background:#f0f8ff;
+    padding:15px;
+    border-radius:12px;
+    text-align:center;
+}
+
+.stat strong{
+    font-size:1.5rem;
+}
+
+.prompt{
+    background:#fff8e6;
+    border:3px dashed orange;
+    padding:20px;
+    border-radius:15px;
+    text-align:center;
+    font-size:1.5rem;
+    margin-bottom:20px;
+}
+
+textarea{
+    width:100%;
+    min-height:100px;
+    padding:15px;
+    border-radius:12px;
+    border:3px solid #60b15a;
+    font-size:1.2rem;
+    box-sizing:border-box;
+}
+
+.message{
+    text-align:center;
+    font-weight:bold;
+    margin-top:15px;
+    min-height:30px;
+}
+
+@media(max-width:700px){
+    .stats{
+        grid-template-columns:repeat(2,1fr);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<h1>⌨️ Keyboard Quest</h1>
+
+<div class="controls">
+<input id="studentName" placeholder="Enter your name">
+
+<select id="level">
+<option value="easy">Easy Words</option>
+<option value="sentences">Simple Sentences</option>
+<option value="challenge">Challenge Sentences</option>
+</select>
+
+<input id="timer" type="number" value="60" min="30" step="30"> sec
+
+<button onclick="startGame()">Start</button>
+</div>
+
+<div class="stats">
+<div class="stat">Score<br><strong id="score">0</strong></div>
+<div class="stat">Accuracy<br><strong id="accuracy">100%</strong></div>
+<div class="stat">WPM<br><strong id="wpm">0</strong></div>
+<div class="stat">Time<br><strong id="time">0</strong></div>
+</div>
+
+<div class="prompt" id="prompt">
+Click Start to Begin
+</div>
+
+<textarea id="input" disabled placeholder="Type here..."></textarea>
+
+<div class="message" id="message"></div>
+
+</div>
+
+<script>
+
+const prompts = {
+easy:[
+"cat",
+"dog",
+"sun",
+"fish",
+"book",
+"apple",
+"school",
+"green",
+"happy"
+],
+
+sentences:[
+"I like school.",
+"The dog runs fast.",
+"Typing is fun.",
+"The sun is bright.",
+"I can type carefully."
+],
+
+challenge:[
+"Practice every day to get better at typing.",
+"Accuracy is more important than speed.",
+"Typing carefully helps me make fewer mistakes."
+]
+};
+
+let currentPrompt = "";
+let score = 0;
+let startTime;
+let timerInterval;
+let totalTime;
+let totalCharacters = 0;
+
+function startGame(){
+
+const name = document.getElementById("studentName").value.trim();
+
+if(name === ""){
+alert("Please enter your name.");
+return;
+}
+
+score = 0;
+totalCharacters = 0;
+
+document.getElementById("score").textContent = 0;
+document.getElementById("accuracy").textContent = "100%";
+document.getElementById("wpm").textContent = 0;
+document.getElementById("message").textContent = "";
+
+startTime = Date.now();
+
+totalTime = parseInt(document.getElementById("timer").value);
+
+document.getElementById("time").textContent = totalTime;
+
+document.getElementById("input").disabled = false;
+document.getElementById("input").value = "";
+document.getElementById("input").focus();
+
+nextPrompt();
+
+clearInterval(timerInterval);
+
+timerInterval = setInterval(updateTimer,1000);
+}
+
+function nextPrompt(){
+
+const level = document.getElementById("level").value;
+
+const list = prompts[level];
+
+currentPrompt = list[Math.floor(Math.random()*list.length)];
+
+document.getElementById("prompt").textContent = currentPrompt;
+}
+
+function updateTimer(){
+
+const elapsed = Math.floor((Date.now()-startTime)/1000);
+
+const remaining = totalTime - elapsed;
+
+document.getElementById("time").textContent = remaining;
+
+if(remaining <= 0){
+endGame();
+}
+}
+
+function endGame(){
+
+clearInterval(timerInterval);
+
+document.getElementById("input").disabled = true;
+
+document.getElementById("prompt").textContent = "Time's Up!";
+
+document.getElementById("message").textContent =
+"Great work!";
+}
+
+function calculateAccuracy(typed,target){
+
+if(typed.length === 0) return 100;
+
+let correct = 0;
+
+for(let i=0;i<typed.length;i++){
+
+if(typed[i] === target[i]){
+correct++;
+}
+
+}
+
+return Math.round((correct/typed.length)*100);
+}
+
+function calculateWPM(){
+
+const minutes = (Date.now()-startTime)/60000;
+
+if(minutes <= 0) return 0;
+
+return Math.round((totalCharacters/5)/minutes);
+}
+
+document.getElementById("input").addEventListener("input", () => {
+
+const typed =
+document.getElementById("input").value;
+
+const accuracy =
+calculateAccuracy(typed,currentPrompt);
+
+document.getElementById("accuracy").textContent =
+accuracy + "%";
+
+document.getElementById("wpm").textContent =
+calculateWPM();
+
+if(typed === currentPrompt){
+
+score += 10;
+
+totalCharacters += currentPrompt.length;
+
+document.getElementById("score").textContent =
+score;
+
+document.getElementById("input").value = "";
+
+document.getElementById("message").textContent =
+"Nice job!";
+
+nextPrompt();
+
+}else if(!currentPrompt.startsWith(typed)){
+
+document.getElementById("message").textContent =
+"Check your typing carefully.";
+
+}else{
+
+document.getElementById("message").textContent =
+"";
+
+}
+
+});
+
+</script>
+
+</body>
+</html>
